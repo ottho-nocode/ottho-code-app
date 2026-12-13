@@ -33,7 +33,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/worktree.mjs" <commande>
 
 1. Vérifie que `develop` existe (`git branch -a --list develop origin/develop`). Sinon : le projet n'est pas initialisé, propose `/init-agency-project` et arrête-toi.
 2. `list` : les copies dont la phase n'est ni `livree` ni `fusionnee` sont **reprises** (dis-le en une ligne), à l'étape qui correspond à leur phase.
-3. Les nouvelles fonctionnalités : titres donnés, sinon PRD (voir Arguments). Écarte celles qui ont déjà une fiche (`specs/US-*`) ou une copie au titre proche, et dis lesquelles.
+3. Les nouvelles fonctionnalités : les titres donnés ; sans titre, aucune s'il y a des copies reprises, sinon celles du PRD (voir Arguments). Écarte celles qui ont déjà une fiche (`specs/US-*`) ou une copie au titre proche, et dis lesquelles.
 4. `next-us <n>` pour leurs numéros, puis `create` pour chacune, tout de suite (les numéros sont ainsi réservés) : `--no-fetch` à partir de la deuxième. Le dossier principal du projet ne change pas de branche.
 5. Annonce le plan en quelques lignes : les fonctionnalités, leur numéro, « 3 à la fois », et ce qui attend l'utilisateur (une validation groupée, puis les PR à relire). Ajoute une fois : « Pour que tout s'enchaîne sans te demander d'autorisation à chaque commande, passe Claude Code en mode auto (Maj+Tab). »
 
