@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { create, findProject, includeFiles, list, nextUs, phaseOf, prune, remove, resolveBase, slugify } from "../scripts/worktree.mjs";
+import { create, findProject, includeFiles, list, nextUs, phaseOf, prune, remove, resolveBase, slugify, testsVerdict } from "../scripts/worktree.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const SCRIPT = join(ROOT, "scripts", "worktree.mjs");
@@ -199,6 +199,15 @@ test("list : la phase suit les livrables, les commits, la revue, les tests et le
   git(wt, "push", "-q", "-u", "origin", "feature/US-01-accueil");
   assert.equal(phase().phase, "livree");
   assert.equal(phase().merged, false);
+});
+
+test("testsVerdict : ligne de verdict, sinon nombre de FAIL de la ligne Résultat", () => {
+  assert.equal(testsVerdict("…\nVerdict tests : ROUGES\n…\nVerdict tests : VERTS\n"), "verts");
+  assert.equal(testsVerdict("# Rapport\nRésultat : 12 PASS · 0 PASS ⚠ · 0 FAIL · couverture 100 %\n"), "verts");
+  assert.equal(testsVerdict("Résultat : 5 PASS · 1 PASS ⚠ · 2 FAIL\n"), "rouges");
+  assert.equal(testsVerdict("Résultat : 2 FAIL\nVerdict tests : **VERTS**\n"), "verts");
+  assert.equal(testsVerdict("| 1 | Critère | FAIL |\n"), null);
+  assert.equal(testsVerdict(""), null);
 });
 
 test("phaseOf : fusionnée prime sur tout le reste", () => {

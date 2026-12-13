@@ -30,6 +30,8 @@ const DEFAULT_INCLUDE = [".env", ".env.*"];
 const NAME_RE = /^US-\d+(?:-[a-z0-9-]+)?$/i;
 const CODE_COMMIT_RE = /^(?:feat|fix|refactor|perf|test)\((US-0*\d{1,4})\)/i;
 const TESTS_RE = /Verdict tests\s*:\s*\**\s*(VERTS|ROUGES)/gi;
+// Ligne d'en-tête du rapport de recette (« Résultat : 5 PASS · 1 PASS ⚠ · 0 FAIL »), lue quand la ligne de verdict manque.
+const RESULT_FAIL_RE = /^Résultat\s*:.*?(\d+)\s+FAIL\b/im;
 
 const ENV = { ...process.env };
 for (const k of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_PREFIX"]) delete ENV[k];
@@ -299,6 +301,15 @@ const lastMatch = (re, text) => {
   return last;
 };
 
+// Verdict du rapport de recette : la ligne « Verdict tests : … », sinon le nombre de FAIL de la ligne « Résultat ».
+export function testsVerdict(text) {
+  const verdict = lastMatch(TESTS_RE, text);
+  if (verdict) return verdict.toLowerCase();
+  const fails = RESULT_FAIL_RE.exec(text)?.[1];
+  if (fails === undefined) return null;
+  return Number(fails) === 0 ? "verts" : "rouges";
+}
+
 // Fusionnée dans develop : contenue dans la branche, ou déjà appliquée telle quelle (fusion
 // « squash » de GitHub : fusionner la copie dans develop n'y changerait rien).
 function mergedInto(cwd, targets, head) {
@@ -361,7 +372,7 @@ export function statusOf(project, w) {
     codeCommits,
     dirty: (git(["status", "--porcelain"], w.dir, { allowFail: true }) ?? "") !== "",
     review: reviewFile ? reviewVerdict(readText(at("reviews", reviewFile))) : null,
-    tests: testReport ? lastMatch(TESTS_RE, readText(at("reviews", testReport)))?.toLowerCase() ?? null : null,
+    tests: testReport ? testsVerdict(readText(at("reviews", testReport))) : null,
     pushed,
     merged,
   };

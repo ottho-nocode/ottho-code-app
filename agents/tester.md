@@ -131,7 +131,11 @@ Pour chaque FAIL : ce qui était attendu, ce qui s'est passé, le fichier concer
 
 ## Points visuels à vérifier
 Pour chaque PASS ⚠ : ce que tu as vu, où le regarder, et ta recommandation.
+
+Verdict tests : VERTS
 ```
+
+Le rapport se termine toujours par la même ligne de verdict que ta réponse (voir « Verdict ») : c'est elle qui dit, à la reprise d'un développement en parallèle, que les tests de la fonctionnalité sont faits.
 
 Mets les chemins des preuves en relatif depuis la racine du projet pour qu'on puisse les ouvrir d'un clic. Une rubrique qui ne s'applique pas (pas de couverture sur une page statique, pas de branche) porte la mention « sans objet » plutôt que de disparaître.
 
