@@ -76,7 +76,7 @@ Les features avancent **en même temps, 3 à la fois** (réglable avec `--max N`
 3. **Le reste s'enchaîne sans toi** : `developer`, puis `code-reviewer` et `tester` en même temps, corrections (3 tours au plus), `doc-writer`, contrôles (tests, lint, build), push et PR vers `develop`. Les questions qui surviennent sont tranchées selon la recommandation de l'agent et listées dans la PR (« Décisions prises sans toi »).
 4. **Bilan** : la liste des PR à relire (dans l'ordre si l'une dépend d'une autre) et ce qui est bloqué, avec la raison.
 
-Deux features qui touchent les mêmes fichiers ou la même table ne codent pas en même temps : la seconde attend la première et part de son travail (sa PR est marquée brouillon). Une fois tes PR fusionnées, demande à Claude de faire le ménage : les copies de travail fusionnées sont retirées.
+Deux features qui touchent les mêmes fichiers ou la même table ne codent pas en même temps : la seconde attend la première et part de son travail (sa PR est marquée brouillon). Fusionne les PR une par une et, après chaque fusion, dis-le à Claude : il met à jour les autres PR (y compris les petits conflits, deux entrées de CHANGELOG ou deux liens de menu ajoutés au même endroit) et retire les copies de travail déjà fusionnées.
 
 Pour que tout s'enchaîne sans demande d'autorisation à chaque commande, passe Claude Code en **mode auto** (Maj+Tab) avant de lancer. Plusieurs agents travaillent en même temps : la consommation de ton forfait Claude monte d'autant, en échange d'un temps total bien plus court.
 

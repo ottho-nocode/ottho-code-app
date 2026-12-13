@@ -115,7 +115,20 @@ Quand plus rien ne tourne, un tableau : US, titre, état (PR ouverte avec son li
 
 - les décisions prises sans l'utilisateur, regroupées par fonctionnalité ;
 - ce qu'il doit faire lui-même : relire et fusionner les PR (dans l'ordre des dépendances), débloquer ce qui l'est (clé, accès), répondre aux questions restantes ;
-- « Une fois tes PR fusionnées, demande-moi de faire le ménage : les copies de travail fusionnées seront retirées. » (c'est `prune`).
+- « Fusionne les PR une par une. Après chaque fusion, dis-le moi : je mets à jour les autres pour qu'elles restent fusionnables, puis je retire les copies de travail déjà fusionnées. » (étape 7).
+
+## 7. Après une fusion : mettre à jour les autres PR
+
+Des features développées en même temps touchent souvent les mêmes endroits (CHANGELOG, README, menu de navigation, liste de routes) : une fois la première PR fusionnée, les suivantes peuvent être en conflit avec `develop`. Quand l'utilisateur dit qu'une PR est fusionnée (ou demande de « faire le ménage » ou de « mettre à jour les PR ») :
+
+1. `prune` : retire les copies déjà fusionnées.
+2. Pour chaque copie restante dont la PR est ouverte (phase `livree`) : `cd "<dir>" && git fetch origin && git merge --no-edit origin/develop`.
+   - Sans conflit : contrôles finaux (étape 5.6), puis `git push`.
+   - Conflit d'ajouts des deux côtés (entrées de CHANGELOG ou de README, liens de menu, routes ou exports ajoutés) : garde les deux, dans l'ordre des numéros de feature, puis `git add` et `git commit --no-edit`, contrôles, `git push`.
+   - Autre conflit : `developer` (mode `développement`) le résout dans la copie en respectant les deux fiches validées ; puis revue et tests comme à l'étape 5.3, contrôles, `git push`. Échec : `git merge --abort`, signale-le.
+   - Jamais de rebase ni de force-push : la PR se met à jour toute seule avec le nouveau commit de fusion.
+3. Une PR brouillon dont la dépendance vient d'être fusionnée : retire-lui le statut brouillon (MCP `github`), en le disant.
+4. Résume en une ligne par PR : à jour, ou ce qui bloque.
 
 ## Règles strictes
 
