@@ -2,6 +2,24 @@
 
 Tous les changements notables de ce plugin sont documentés ici. Format basé sur [Keep a Changelog](https://keepachangelog.com/) et le plugin respecte le [SemVer](https://semver.org/).
 
+## [1.4.1] - 2026-12-13
+
+### Corrigé
+
+- **Gardes de sécurité Git réécrites** (`scripts/git-guard.mjs`, lancé par `scripts/git-guard.sh`, un seul hook `PreToolUse` Bash à la place de `branch-guard.sh`, `git-safe.sh` et `secret-scan.sh`). Mêmes trois gardes, mêmes messages, sans les trous trouvés en essayant les anciennes :
+  - **secret-scan** : un `.env` ou une clé ajouté dans la même commande que le commit passait (`git add -A && git commit`, `git add .env && git commit`, `git commit -am`), car la garde ne regardait que l'index avant la commande. Les `git add`, `git commit -a` et `git commit <fichiers>` de la commande sont désormais rejoués dans une copie de l'index (l'index réel n'est pas touché). La détection des clés privées ne marchait jamais (le motif, qui commence par des tirets, était pris pour une option de `grep`) : corrigée et élargie (OPENSSH, EC, etc.). Seules les lignes ajoutées comptent (retirer une clé du code n'est plus bloqué). Motifs ajoutés : `rk_live_`/`rk_test_` (Stripe restreinte), `sb_secret_` (Supabase), `github_pat_`. Vérifie le dépôt réellement visé par la commande (`cd`, `git -C`), plus seulement celui du projet.
+  - **branch-guard** : laissait passer `git push -u origin main`, `git push origin HEAD:main`, `git push` seul depuis `main`, `git merge` dans `main`/`develop`, et `git checkout main && git commit`. Bloque maintenant tout push qui modifierait `main` ou `develop` sur le serveur (refspecs, `--all`), les fusions, cherry-pick, revert et `git pull` d'une autre branche sur `main`/`develop` (se mettre à jour avec `git pull` reste permis), suit la branche d'une commande à l'autre, lit `git -c clé=valeur`, `bash -c "…"` et `$(…)`, et protège aussi les worktrees du projet (développement en parallèle).
+  - **git-safe** : bloque aussi `git reset <ref> --hard`, `git push origin +branche`, `git push -uf`, `git checkout .`, `git checkout <fichier>`, `git checkout -f`, `git restore` (sauf `--staged` seul), `git clean` hors simulation (`-n`), `git branch -d -f`.
+  - Le texte d'un message de commit (heredoc compris) n'est jamais pris pour une commande.
+- **Plus besoin de Python.** Les anciennes gardes demandaient `python3` : sans lui (fréquent sous Windows), elles échouaient sans bloquer et ne protégeaient plus rien, sans que personne le sache. Elles tournent désormais avec Node (20 ou plus, déjà requis par le plugin). Sans Node, toute commande `git` est bloquée avec l'explication, au lieu de passer en silence.
+- **Journal des agents** (`.claude/pipeline-events.jsonl`) : depuis la 1.4.0, il n'était plus réduit qu'au lancement d'Ottho Builder 2 ; sans `/pipeline`, il grossissait sans fin (et le panneau « Agents Ottho » le relit en entier). Le hook le réduit lui-même aux 1 000 dernières lignes au-delà de 5 Mo.
+- **Message d'Ottho Builder 2** quand il ne tourne pas : il disait encore qu'il démarre avec Claude Code ; il renvoie à `/pipeline`.
+- **README** : prérequis Node.js indiqué, tableau des gardes à jour, conseil d'activer la protection des branches sur GitHub, mention périmée de Pencil retirée.
+
+### Ajouté
+
+- **Icône du plugin** (`.claude-plugin/icon.png`, 1024 px) : le robot développeur sur le dégradé chaud Ottho. À remplacer avant la première soumission au catalogue si une autre est préférée (le catalogue ne la prend qu'une fois).
+
 ## [1.4.0] — 2026-11-21
 
 ### Modifié

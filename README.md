@@ -13,8 +13,8 @@ Agences et freelances qui construisent des apps web (Next.js + Supabase + Brevo/
 - **10 agents spécialisés** qui couvrent le cycle de vie d'une feature : Brainstorming, Spec-Writer, Designer, Architect, Developer, Code-Reviewer, Tester, DevOps, Doc-Writer, Security-Auditor.
 - **4 skills** qui orchestrent : `agency-method` (référence), `project-bootstrap` (démarrage projet), `sdd-feature-cycle` (cycle feature), `security-checklist` (contrôle avant mise en ligne).
 - **6 slash commands** : `/init-agency-project`, `/new-feature`, `/validate-feature`, `/audit-securite`, `/ship-feature`, `/pipeline`.
-- **9 MCP recommandés** — non installés par défaut : GitHub, Vercel, Supabase, Stripe, Brevo, Resend, Notion, Figma, Context7. À ajouter par projet, voir [Les 9 MCP recommandés](#les-9-mcp-recommandés-non-installés-par-défaut). (Pencil : fourni par l'app desktop [pencil.dev](https://pencil.dev), pas par le plugin.)
-- **3 hooks de sécurité Git** : branch-guard (anti-commit direct main/develop), git-safe (anti-reset --hard / push --force), secret-scan (anti-fuite de clés API).
+- **9 MCP recommandés** — non installés par défaut : GitHub, Vercel, Supabase, Stripe, Brevo, Resend, Notion, Figma, Context7. À ajouter par projet, voir [Les 9 MCP recommandés](#les-9-mcp-recommandés-non-installés-par-défaut).
+- **3 gardes de sécurité Git** : branch-guard (anti-commit, fusion ou push direct sur main/develop), git-safe (anti-reset --hard, push --force, effacement de changements), secret-scan (anti-fuite de `.env` et de clés API).
 - **5 templates** : CLAUDE.md, PRD, fiche feature SDD, plan technique, .gitignore.
 - **Panneau « Équipe » dans Claude Code** : le robot de chaque agent, son déroulé en direct et les validations qui t'attendent, à côté de la conversation (commande `/equipe`).
 - **Ottho Builder 2 inclus** (dossier `builder/`) : la vue du pipeline des agents dans le navigateur, ouverte à la demande par la commande `/pipeline`. Rien à installer : Node 20 ou plus suffit, l'interface est déjà construite.
@@ -22,6 +22,8 @@ Agences et freelances qui construisent des apps web (Next.js + Supabase + Brevo/
 ---
 
 ## Installation
+
+**Prérequis : Node.js 20 ou plus** sur la machine (déjà nécessaire pour une app Next.js). Les gardes de sécurité Git et Ottho Builder 2 tournent avec. Sans Node, les gardes bloquent toute commande `git` en expliquant qu'il manque.
 
 ### Via marketplace (recommandé une fois publié)
 
@@ -266,15 +268,17 @@ Les maquettes se font dans **Claude Design** (outil `Artifact` de Claude Code) :
 
 ## Hooks de sécurité
 
-Trois scripts (`scripts/*.sh`) attachés à `PreToolUse` matcher `Bash` :
+Un hook `PreToolUse` (matcher `Bash`) vérifie chaque commande avant que Claude la lance : `scripts/git-guard.sh` démarre `scripts/git-guard.mjs` (Node, sans dépendance), qui applique trois gardes. La commande est découpée comme le ferait le shell (`&&`, `;`, `|`, guillemets, `cd`, `git -C`, `bash -c`, `$(…)`, heredocs) : le texte d'un message de commit n'est jamais pris pour une commande, et un `git checkout main && git commit` est bien vu sur `main`.
 
-| Hook | Bloque |
+| Garde | Bloque |
 |---|---|
-| `branch-guard.sh` | `git commit` (si la branche du repo ciblé par la commande est `main`/`develop`) et `git push` avec refspec `main`/`develop` — repo du projet courant uniquement |
-| `git-safe.sh` | `git reset --hard`, `git push --force` (sauf `--force-with-lease`), `git checkout --`, `git clean -f`, `git branch -D`, `git rebase -i` |
-| `secret-scan.sh` | Commits incluant `.env` (sauf `.env.example`) ou patterns de clés (`sk_live_`, `sk_test_`, `re_`, `AKIA`, `ghp_`, etc.) |
+| `branch-guard` | Sur le dépôt du projet (worktrees compris) : `git commit`, `git merge`, `git cherry-pick`, `git revert`, `git am` sur `main`/`develop` ; `git pull` d'une autre branche dans `main`/`develop` ; tout `git push` qui modifierait `main` ou `develop` sur le serveur (`git push origin main`, `-u origin main`, `HEAD:main`, `feature:main`, `git push` seul depuis `main`, `--all`). Autorisé : `git pull` et `git merge origin/main` pour se mettre à jour. |
+| `git-safe` | `git reset --hard`, `git push --force`/`-f`/`+branche` (sauf `--force-with-lease`), `git checkout -- <fichier>`, `git checkout .`, `git checkout <fichier>`, `git checkout -f`, `git restore` (sauf `--staged` seul), `git clean` (sauf `-n`), `git branch -D`, `git rebase -i` |
+| `secret-scan` | Tout `git add` ou `git commit` qui enregistrerait un `.env` (sauf `.env.example`) ou une clé (`sk_live_`, `sk_test_`, `rk_live_`, `sb_secret_`, `re_`, `xkeysib-`, `AKIA`, `ghp_`, `github_pat_`, clé privée…), même ajouté dans la même commande (`git add -A && git commit`, `git commit -am`) : les `git add` sont rejoués dans une copie de l'index, l'index réel n'est pas touché. Seules les lignes ajoutées comptent : retirer une clé du code reste possible. |
 
 Exit code 2 + message stderr → Claude voit le blocage et adapte.
+
+C'est un premier rideau, pas un mur : une commande assez tordue peut passer. Le vrai filet est la protection des branches `main` et `develop` sur GitHub (Settings → Branches : PR obligatoire, push forcé interdit).
 
 ### Désactiver temporairement
 

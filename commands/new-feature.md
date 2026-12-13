@@ -20,7 +20,7 @@ Démarre la phase **Specify** + **Plan** du cycle SDD pour une nouvelle user sto
    git pull origin develop
    git checkout -b feature/US-XX-<slug>
    ```
-   (Les hooks `branch-guard.sh` et `git-safe.sh` du plugin garantissent la sécurité.)
+   (Les gardes `branch-guard` et `git-safe` du plugin garantissent la sécurité.)
 4. **Charger le skill `sdd-feature-cycle`** et appliquer sa phase Specify :
    - Si besoin de cadrage : invoquer `brainstorming` (mode feature).
    - Invoquer `spec-writer` pour produire `/specs/US-XX-<slug>.md`.

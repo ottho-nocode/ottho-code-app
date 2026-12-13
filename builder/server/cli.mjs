@@ -179,7 +179,7 @@ export async function main(argv, { cwd = process.cwd(), log = console.log } = {}
       }
     }
     throw new Error(
-      `Ottho Builder 2 ne tourne pas pour ce projet. Il démarre avec Claude Code dans un projet Ottho (le plugin ottho-code-app le lance) et la commande /pipeline le rouvre. À la main :\n  ${CLI_COMMAND} --project ${JSON.stringify(opts.projectDir)}`,
+      `Ottho Builder 2 ne tourne pas pour ce projet. La commande /pipeline de Claude Code (plugin ottho-code-app) le démarre ou le rouvre. À la main :\n  ${CLI_COMMAND} --project ${JSON.stringify(opts.projectDir)}`,
     );
   }
   const pluginDir = opts.pluginDir ?? (await ownPluginDir()) ?? (await findPluginDir());

@@ -57,7 +57,7 @@ Détails complets : `/docs/architecture.md`.
 
 **PR** : feature/* → develop. develop → main à chaque release.
 
-Le plugin **ottho-code-app** active des hooks (`branch-guard.sh`, `git-safe.sh`, `secret-scan.sh`) qui appliquent ces règles automatiquement.
+Le plugin **ottho-code-app** active des gardes Git (`branch-guard`, `git-safe`, `secret-scan`) qui appliquent ces règles automatiquement.
 
 ## Conventions de code
 
