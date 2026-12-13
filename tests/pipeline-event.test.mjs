@@ -6,7 +6,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { askAnswers, buildEvent, findLaunch, handbackText, lastAssistantText, maskSecrets, questionsOf, sessionQuestionsOf, textOf } from "../scripts/pipeline-event.mjs";
+import { askAnswers, buildEvent, findLaunch, handbackText, lastAssistantText, maskSecrets, questionsOf, sessionQuestionsOf, textOf, trimJournal } from "../scripts/pipeline-event.mjs";
 
 const NOW = new Date("2026-09-26T14:05:12.000Z");
 const pre = (over = {}) => ({
@@ -330,5 +330,27 @@ test("hook : journal ou marqueur en lien symbolique (dépôt piégé) : fichier 
     assert.equal(runHook(dir, n), "");
     assert.equal(readFileSync(victim, "utf8"), "contenu intact\n", name);
     assert.ok(lstatSync(join(dir, ".claude", name)).isSymbolicLink());
+  }
+});
+
+test("journal trop gros : seules les dernières lignes restent ; petit fichier, absent ou lien symbolique : intacts", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "pe-trim-"));
+  try {
+    const journal = join(dir, "pipeline-events.jsonl");
+    const lines = Array.from({ length: 50 }, (_, n) => JSON.stringify({ v: 1, n }));
+    await writeFile(journal, `${lines.join("\n")}\n`);
+    assert.equal(trimJournal(journal, { maxBytes: 10_000, keep: 10 }), false);
+    assert.equal(trimJournal(journal, { maxBytes: 100, keep: 10 }), true);
+    assert.deepEqual(readFileSync(journal, "utf8"), `${lines.slice(-10).join("\n")}\n`);
+    assert.equal(existsSync(`${journal}.tmp`), false);
+    assert.equal(trimJournal(join(dir, "absent.jsonl"), { maxBytes: 1 }), false);
+    const target = join(dir, "fichier-utilisateur.txt");
+    await writeFile(target, "x".repeat(500));
+    const link = join(dir, "lien.jsonl");
+    await symlink(target, link);
+    assert.equal(trimJournal(link, { maxBytes: 100 }), false);
+    assert.equal(readFileSync(target, "utf8"), "x".repeat(500));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
   }
 });

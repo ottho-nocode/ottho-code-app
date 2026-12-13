@@ -20,15 +20,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/branch-guard.sh"
-          },
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/git-safe.sh"
-          },
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/secret-scan.sh"
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/git-guard.sh"
           }
         ]
       },

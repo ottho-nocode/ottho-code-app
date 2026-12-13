@@ -41,7 +41,7 @@ Le plugin packe une méthode agence éprouvée : **Spec-Driven Development à 2 
 - Commits préfixés : `feat(US-XX): ...`, `fix(US-XX): ...`, `test(US-XX): ...`, `docs(US-XX): ...`, `chore: ...`.
 - PR `feature/*` → `develop`. PR `develop` → `main` à chaque release.
 
-**Les hooks `branch-guard.sh`, `git-safe.sh` et `secret-scan.sh` du plugin appliquent ces règles automatiquement** : tout commit direct sur `main`/`develop`, toute commande Git destructrice (`reset --hard`, `push --force`), et toute fuite de secret sont **bloqués** avant exécution.
+**Les gardes `branch-guard`, `git-safe` et `secret-scan` du plugin (`scripts/git-guard.mjs`) appliquent ces règles automatiquement** : tout commit direct sur `main`/`develop`, toute commande Git destructrice (`reset --hard`, `push --force`), et toute fuite de secret sont **bloqués** avant exécution.
 
 ## Stack agence par défaut
 

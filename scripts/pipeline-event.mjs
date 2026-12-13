@@ -20,7 +20,7 @@
 // l'agent (8 000 caractères au plus, secrets reconnaissables masqués), consultables
 // dans l'historique du pipeline. Journal local, ignoré par Git. Écrit sans suivre de lien
 // symbolique (dépôt piégé). Jamais bloquant : sortie 0.
-import { closeSync, constants as fsConstants, fstatSync, lstatSync, mkdirSync, openSync, readFileSync, readSync, realpathSync, existsSync, rmSync, writeSync } from "node:fs";
+import { closeSync, constants as fsConstants, fstatSync, lstatSync, mkdirSync, openSync, readFileSync, readSync, realpathSync, existsSync, renameSync, rmSync, writeSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { basename, isAbsolute, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -33,7 +33,7 @@ const QUESTIONS_HEADING_RE = /^\s*[*_]*\s*Questions pour toi\s*:?\s*[*_]*\s*:?\s
 const BULLET_RE = /^\s*(?:[-*•]|\d+[.)])\s+(.+)$/;
 const MAX_QUESTIONS = 10;
 const MAX_REPORT = 8000;
-// Mêmes familles que scripts/secret-scan.sh, élargies aux JWT (clés Supabase), GitHub, Slack.
+// Mêmes familles que le secret-scan (scripts/git-guard.mjs), élargies aux JWT (clés Supabase), GitHub, Slack.
 const SECRET_RES = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g,
   /sk_(?:live|test)_[A-Za-z0-9]{8,}/g,
@@ -356,6 +356,25 @@ export function writeNoFollow(path, text, { append = false } = {}) {
   }
 }
 
+// Journal trop gros (au-delà de 5 Mo) : seules les 1 000 dernières lignes sont gardées, comme au
+// lancement d'Ottho Builder 2 (rotateIfNeeded) ; sans Builder ouvert, le journal grossirait sans fin
+// et le panneau « Agents Ottho », qui le relit en entier, ralentirait. Fichier ordinaire seulement
+// (jamais un lien symbolique) ; réécrit dans un fichier temporaire puis renommé.
+export function trimJournal(path, { maxBytes = 5 * 1024 * 1024, keep = 1000 } = {}) {
+  let stat;
+  try {
+    stat = lstatSync(path);
+  } catch {
+    return false;
+  }
+  if (!stat.isFile() || stat.size <= maxBytes) return false;
+  const lines = readFileSync(path, "utf8").split("\n").filter(Boolean).slice(-keep);
+  const tmp = `${path}.tmp`;
+  writeNoFollow(tmp, `${lines.join("\n")}\n`);
+  renameSync(tmp, path);
+  return true;
+}
+
 function main() {
   const payload = JSON.parse(readFileSync(0, "utf8"));
   const projectDir = process.env.CLAUDE_PROJECT_DIR || payload.cwd;
@@ -378,6 +397,7 @@ function main() {
   mkdirSync(join(projectDir, ".claude"), { recursive: true });
   writeNoFollow(journal, JSON.stringify(event) + "\n", { append: true });
   if (event.type === "wait" && event.kind !== "questions") writeNoFollow(waiting, event.ts);
+  trimJournal(journal);
 }
 
 const invoked = process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;

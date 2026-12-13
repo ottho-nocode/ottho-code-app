@@ -73,7 +73,7 @@ test("--reopen : retrouve l'instance du projet sans rien lancer, sinon explique 
   await assert.rejects(main(["--project", dir, "--port", "4391", "--reopen", "--no-open"], { log }), (err) => {
     assert.equal(
       err.message,
-      `Ottho Builder 2 ne tourne pas pour ce projet. Il démarre avec Claude Code dans un projet Ottho (le plugin ottho-code-app le lance) et la commande /pipeline le rouvre. À la main :\n  ${CLI_COMMAND} --project ${JSON.stringify(dir)}`,
+      `Ottho Builder 2 ne tourne pas pour ce projet. La commande /pipeline de Claude Code (plugin ottho-code-app) le démarre ou le rouvre. À la main :\n  ${CLI_COMMAND} --project ${JSON.stringify(dir)}`,
     );
     // Sans les chemins (celui du dépôt peut contenir « ottho-pipeline » ou des tirets) : ni npx, ni --install.
     const text = err.message.replace(CLI_COMMAND, "").replace(JSON.stringify(dir), "");

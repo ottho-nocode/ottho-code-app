@@ -37,5 +37,5 @@ Finalise une feature ayant passé la phase Validate.
 
 - Aucune PR direct vers `main` — toujours vers `develop`.
 - Si un test échoue à cette étape, **refuser le ship** et renvoyer vers `/validate-feature`.
-- Ne **jamais** force-push (le hook `git-safe.sh` du plugin l'empêche de toute façon).
+- Ne **jamais** force-push (la garde `git-safe` du plugin l'empêche de toute façon).
 - Marquer la PR comme **draft** si la feature dépend d'autres PR en cours.
