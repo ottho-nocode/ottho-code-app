@@ -77,16 +77,18 @@ Termine ton tour par un récapitulatif, une fonctionnalité après l'autre, cour
 
 - titre, puis en 2 ou 3 phrases ce que l'utilisateur pourra faire ;
 - chemins de la fiche, du plan et des maquettes (relatifs au projet : `.claude/worktrees/US-04-…/specs/…`), lien du canevas s'il est publié ;
-- les questions des agents, chacune avec la recommandation retenue ;
+- **Choix techniques retenus** : les questions techniques des agents (formats, arrondis, cas limites, messages d'erreur, versions, bibliothèques), une ligne chacune avec la recommandation appliquée. Ce ne sont pas des questions : l'utilisateur ne code pas, il peut les lire et en contester une ;
 - l'ordre de passage : les dépendances (« US-05 commencera son code après US-04 : même table `orders` »).
 
-Puis le bloc, toujours en dernier :
+Puis le bloc, toujours en dernier, **10 puces au plus** :
 
 ```
 Questions pour toi :
 - Je valide tout et tu suis tes recommandations ? (recommandé)
-- <une puce par question d'agent, avec la recommandation>
+- <une puce par question qui change ce que l'utilisateur final voit ou peut faire, avec la recommandation>
 ```
+
+Une question de produit (prix, textes affichés, qui a le droit de faire quoi, ce qui est inclus ou non) reste une question ; un choix d'implémentation n'en est pas une.
 
 **Arrête-toi.** Sur la réponse :
 
