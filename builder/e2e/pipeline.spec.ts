@@ -110,7 +110,7 @@ test("affiche les features et allume l'agent lancé", async ({ page }) => {
   await expect(banner).toContainText("lance architect");
   // Prochaine étape : un prompt à coller dans le terminal Claude.
   expect(await copyFrom(page, banner.getByRole("button", { name: "Copier le prompt pour Claude" }))).toBe(
-    "GO PLAN : lance l'agent architect sur US-02 (Paiement), avec mes réponses consignées dans la section « Questions ouvertes » de la spec.",
+    "Lance l'agent architect sur US-02 (Paiement), avec mes réponses consignées dans la section « Questions ouvertes » de la spec.",
   );
 
   const start = { v: 1, ts: new Date().toISOString(), type: "start", id: "e2e-1", agent: "architect", source: "plugin", us: "US-02", branch: null };

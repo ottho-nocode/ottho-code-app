@@ -7,6 +7,7 @@ import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { filesByUs, usKey } from "./features.mjs";
 import { readText, sha1 } from "./files.mjs";
+import { featureCopies } from "./worktrees.mjs";
 
 export const MAX_LIVE_QUESTIONS = 10;
 export const MAX_QUESTION_LENGTH = 2000;
@@ -64,9 +65,14 @@ export function parseOpenQuestions(text) {
 const questionId = (origin, file, askedBy, text) =>
   `q${sha1(`${origin}|${file}|${askedBy}|${normalizeQuestion(text)}`).slice(0, 16)}`;
 
-// Fichiers pouvant porter des questions, dans l'ordre d'affichage.
+// Fichiers pouvant porter des questions, dans l'ordre d'affichage. specs : chemin de la fiche
+// de chaque feature (dans sa copie de travail si elle en a une, sinon dans le projet).
 async function livrableFiles(projectDir) {
-  const specs = await filesByUs(join(projectDir, "specs"));
+  const specs = new Map([...(await filesByUs(join(projectDir, "specs")))].map(([us, name]) => [us, `specs/${name}`]));
+  for (const copy of await featureCopies(projectDir)) {
+    const name = (await filesByUs(join(copy.dir, "specs"))).get(copy.us);
+    if (name) specs.set(copy.us, `${copy.rel}/specs/${name}`);
+  }
   let qNames = [];
   try {
     qNames = (await readdir(join(projectDir, "docs", "questions"))).sort();
@@ -74,8 +80,8 @@ async function livrableFiles(projectDir) {
     // pas de dossier docs/questions
   }
   const files = [];
-  for (const [us, name] of [...specs].sort(([a], [b]) => Number(a.slice(3)) - Number(b.slice(3)))) {
-    files.push({ file: `specs/${name}`, us, askedBy: "spec-writer" });
+  for (const [us, file] of [...specs].sort(([a], [b]) => Number(a.slice(3)) - Number(b.slice(3)))) {
+    files.push({ file, us, askedBy: "spec-writer" });
   }
   for (const name of qNames) {
     const us = /^US-\d+\.md$/i.test(name) ? usKey(name) : null;
@@ -140,8 +146,7 @@ export async function collectQuestions({ projectDir, runs, terminalAnswers = [],
   };
   const targetFor = async (us) => {
     if (us) {
-      const spec = specs.get(us);
-      return { file: spec ? `specs/${spec}` : `docs/questions/${us}.md` };
+      return { file: specs.get(us) ?? `docs/questions/${us}.md` };
     }
     return { file: (await exists("docs/PRD.md")) ? "docs/PRD.md" : "docs/questions/projet.md" };
   };

@@ -76,3 +76,6 @@ Desktop.ini
 .claude/ottho-builder.log
 .claude/brief-backups/
 .ottho-brief.json
+
+# Copies de travail du développement en parallèle (/new-feature) et de Claude Code
+.claude/worktrees/

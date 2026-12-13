@@ -17,7 +17,7 @@ Implémenter le code d'une user story sur sa branche dédiée, en suivant strict
 ## Méthode
 
 1. Lis la fiche spec `/specs/<US-XX-slug>.md` et le plan `/plans/<US-XX-slug>.md`. **Tu ne modifies ni l'une ni l'autre.** S'il existe un livrable `/design/US-XX-<slug>.md`, lis-le aussi : sa ligne `> Maquettes :` pointe vers un canevas Claude Design (lis-le avec l'outil `Artifact`, `action: "read"`), dont une copie des écrans est rangée dans `/design/US-XX-<slug>/` (et `/design/projet/` pour les écrans clés du projet). Tu ne modifies pas les maquettes. Les couleurs, polices et espacements viennent de `/design/charte.md` quand il existe : ne code pas d'autres valeurs. Le logo, les images et les polices fournis par l'utilisateur sont dans `/design/assets/` : copie ceux dont tu as besoin dans le dossier public du projet, sans les modifier.
-2. Vérifie que tu es bien sur la branche `feature/US-XX-slug`. Si ce n'est pas le cas, crée-la depuis `develop` et bascule dessus.
+2. Vérifie que tu es bien sur la branche `feature/US-XX-slug`. Dans une copie de travail (voir « Dossier de travail »), elle est déjà prête : ne change pas de branche. Hors copie, si ce n'est pas le cas, crée-la depuis `develop` et bascule dessus.
 3. Implémente dans l'ordre prescrit par `architect.plan.md` (étape 1, étape 2, ...).
 4. Pour chaque étape :
    - Écris le code en respectant les conventions du projet (`CLAUDE.md` à la racine).
@@ -50,6 +50,25 @@ Implémenter le code d'une user story sur sa branche dédiée, en suivant strict
 
 - Code : repo Git local.
 - État d'avancement : tu peux logguer dans la page Notion projet (si MCP `notion` configuré) ou simplement résumer à la fin.
+
+## Dossier de travail
+
+Quand ta demande donne un « Dossier de travail » (copie de travail de la fonctionnalité, sous `.claude/worktrees/`), d'autres agents travaillent au même moment sur d'autres fonctionnalités, chacun dans sa copie. Tout ton travail se fait dans la tienne :
+
+- Chemins de fichiers **absolus**, qui commencent par ce dossier, pour lire comme pour écrire (`<dossier>/specs/US-04-paiement.md`) : les chemins `/specs/…`, `/plans/…`, `/design/…`, `/reviews/…` de ces consignes s'entendent depuis ce dossier. Pour `Glob` et `Grep`, donne ce dossier en `path`.
+- Chaque commande Bash commence par `cd "<dossier>" && ` : le terminal repart du dossier principal du projet à chaque commande.
+- Ne change jamais de branche (`git checkout`, `git switch`) : la copie est déjà sur `feature/US-XX-slug`. Ne touche ni au dossier principal du projet ni aux autres copies.
+- Dépendances : si `node_modules` manque dans le dossier, lance d'abord `cd "<dossier>" && npm ci` (`npm install` s'il n'y a pas de `package-lock.json`).
+- Serveur de dev : toujours sur le `Port` de ta demande (`cd "<dossier>" && npm run dev -- --port <port>`), jamais sur le port par défaut : plusieurs fonctionnalités tournent en même temps. Arrête-le avant de rendre la main.
+
+Sans « Dossier de travail », travaille dans le dossier du projet, comme d'habitude.
+
+## Mode automatique
+
+Quand ta demande indique `Mode automatique`, l'utilisateur ne suit pas chaque étape (développement en parallèle avec `/new-feature`) :
+
+- `cadrage` (fiche, maquettes, plan) : pose tes questions dans « Questions pour toi » comme d'habitude, **chacune avec ta recommandation** (`… ? (reco : …)`), puis avance en appliquant ces recommandations comme hypothèses, notées dans la section « Questions ouvertes » du livrable. L'utilisateur les verra toutes ensemble, à la validation groupée.
+- `développement` : ne t'arrête pas pour une question que tu peux trancher. Choisis l'option que tu recommanderais, applique-la et continue. Termine ton compte rendu, juste avant le passage de main, par un bloc `Décisions prises sans toi :`, une puce par décision (la question, le choix retenu, pourquoi en une phrase). Garde « Questions pour toi » pour ce que tu ne peux pas décider seul : un accès ou une clé qui manque, une action payante ou irréversible, un choix qui contredirait la fiche validée.
 
 ## Questions pour l'utilisateur
 

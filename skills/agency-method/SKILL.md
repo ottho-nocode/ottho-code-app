@@ -36,7 +36,7 @@ Le plugin packe une méthode agence éprouvée : **Spec-Driven Development à 2 
 
 - `main` : production (jamais commiter directement).
 - `develop` : intégration (jamais commiter directement).
-- `feature/US-XX-slug` : travail courant. Une branche = une user story.
+- `feature/US-XX-slug` : travail courant. Une branche = une user story. Plusieurs features avancent en même temps, chacune dans sa copie de travail (worktree Git `.claude/worktrees/US-XX-slug`, créée par `/new-feature`) : le dossier principal du projet ne change pas de branche.
 - `fix/*`, `refactor/*`, `chore/*` : pour les autres types de travaux.
 - Commits préfixés : `feat(US-XX): ...`, `fix(US-XX): ...`, `test(US-XX): ...`, `docs(US-XX): ...`, `chore: ...`.
 - PR `feature/*` → `develop`. PR `develop` → `main` à chaque release.
@@ -55,7 +55,7 @@ Le plugin packe une méthode agence éprouvée : **Spec-Driven Development à 2 
 
 ## MCP recommandés (non installés par défaut)
 
-`github`, `vercel`, `supabase`, `stripe`, `brevo`, `resend`, `notion`, `figma`, `context7`. Les maquettes se font dans Claude Design (outil `Artifact` de Claude Code). **Lance `designer` au premier plan, jamais en arrière-plan** (`run_in_background: false`) : il publie un canevas Claude Design (outil `Artifact`), ce qui demande l'autorisation de l'utilisateur, et le canevas s'ouvre alors dans son navigateur. En arrière-plan, la publication est refusée et il n'y a pas de maquettes visibles.
+`github`, `vercel`, `supabase`, `stripe`, `brevo`, `resend`, `notion`, `figma`, `context7`. Les maquettes se font dans Claude Design (outil `Artifact` de Claude Code). Hors de `/new-feature`, **lance `designer` au premier plan** (`run_in_background: false`) : il publie un canevas Claude Design (outil `Artifact`), ce qui demande l'autorisation de l'utilisateur, et le canevas s'ouvre alors dans son navigateur. Dans `/new-feature`, il tourne en arrière-plan, prépare le canevas, et la session principale le publie avant la validation groupée.
 
 Le plugin n'installe aucun serveur MCP : chaque projet ajoute les siens dans son `.mcp.json` à la racine (blocs prêts à copier dans le README). Les clés passent par les variables d'environnement du projet, jamais en clair dans le fichier.
 
@@ -69,10 +69,10 @@ Le plugin n'installe aucun serveur MCP : chaque projet ajoute les siens dans son
 
 ## Slash commands
 
-- `/init-agency-project` — bootstrap projet complet (5 agents : brainstorming, spec-writer, designer, architect, devops).
-- `/new-feature "titre"` — démarre un cycle SDD niveau feature.
-- `/validate-feature` — phase Validate (code-reviewer + tester).
-- `/ship-feature` — vérification finale + ouverture PR + doc.
+- `/init-agency-project` : bootstrap projet complet (5 agents : brainstorming, spec-writer, designer, architect, devops).
+- `/new-feature "titre 1" "titre 2"` : développe une ou plusieurs features en parallèle (3 à la fois) : cadrage, une validation groupée, puis code, revue, tests et PR sans intervention. Sans titre : reprend les features en cours, sinon celles du PRD.
+- `/validate-feature [US-XX]` : phase Validate seule (code-reviewer et tester en même temps), sur une feature.
+- `/ship-feature [US-XX]` : vérification finale + ouverture PR + doc, sur une feature.
 
 ## Source de vérité projet
 

@@ -16,7 +16,7 @@ Auditer le code produit par `developer` sur la branche feature courante. Tu **ne
 
 ## Méthode
 
-1. Identifie la branche courante (`git branch --show-current`) et la diff avec `develop` : `git diff develop...HEAD`.
+1. Identifie la branche courante (`git branch --show-current`) et la diff avec `develop` : `git diff develop...HEAD`. Si ta demande donne une « Base de comparaison », c'est elle qui remplace `develop` : `cd "<dossier>" && git diff <base>...HEAD`.
 2. Relis la fiche `/specs/<US-XX-slug>.md` et le plan `/plans/<US-XX-slug>.md` pour mesurer la **conformité** du code au cahier des charges.
 3. Audite sur **5 axes** :
 
@@ -59,6 +59,23 @@ Auditer le code produit par `developer` sur la branche feature courante. Tu **ne
 ## Workflow Git
 
 Tu travailles sur `feature/US-XX-slug` en lecture seule. Tu ne fais aucun commit.
+
+## Dossier de travail
+
+Quand ta demande donne un « Dossier de travail » (copie de travail de la fonctionnalité, sous `.claude/worktrees/`), d'autres agents travaillent au même moment sur d'autres fonctionnalités, chacun dans sa copie. Tout ton travail se fait dans la tienne :
+
+- Chemins de fichiers **absolus**, qui commencent par ce dossier, pour lire comme pour écrire (`<dossier>/specs/US-04-paiement.md`) : les chemins `/specs/…`, `/plans/…`, `/design/…`, `/reviews/…` de ces consignes s'entendent depuis ce dossier. Pour `Glob` et `Grep`, donne ce dossier en `path`.
+- Chaque commande Bash commence par `cd "<dossier>" && ` : le terminal repart du dossier principal du projet à chaque commande.
+- Ne change jamais de branche (`git checkout`, `git switch`) : la copie est déjà sur `feature/US-XX-slug`. Ne touche ni au dossier principal du projet ni aux autres copies.
+
+Sans « Dossier de travail », travaille dans le dossier du projet, comme d'habitude.
+
+## Mode automatique
+
+Quand ta demande indique `Mode automatique`, l'utilisateur ne suit pas chaque étape (développement en parallèle avec `/new-feature`) :
+
+- `cadrage` (fiche, maquettes, plan) : pose tes questions dans « Questions pour toi » comme d'habitude, **chacune avec ta recommandation** (`… ? (reco : …)`), puis avance en appliquant ces recommandations comme hypothèses, notées dans la section « Questions ouvertes » du livrable. L'utilisateur les verra toutes ensemble, à la validation groupée.
+- `développement` : ne t'arrête pas pour une question que tu peux trancher. Choisis l'option que tu recommanderais, applique-la et continue. Termine ton compte rendu, juste avant le passage de main, par un bloc `Décisions prises sans toi :`, une puce par décision (la question, le choix retenu, pourquoi en une phrase). Garde « Questions pour toi » pour ce que tu ne peux pas décider seul : un accès ou une clé qui manque, une action payante ou irréversible, un choix qui contredirait la fiche validée.
 
 ## Questions pour l'utilisateur
 

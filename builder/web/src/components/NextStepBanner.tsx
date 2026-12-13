@@ -9,12 +9,15 @@ export function promptFor(feature: Feature): string | null {
   const n = feature.next;
   if (!n || n.reason === "running") return null;
   const label = `${feature.us}${feature.title ? ` (${feature.title})` : ""}`;
-  if (n.agent === "doc-writer") return `Lance l'agent doc-writer sur ${label}, puis /ottho-code-app:ship-feature.`;
+  // Feature d'une copie de travail (développement en parallèle) : /new-feature sans argument
+  // reprend toutes les features en cours là où elles en sont.
+  if (feature.copy && n.reason !== "validate")
+    return `/ottho-code-app:new-feature (reprendre ${feature.us} et les autres features en cours là où elles en sont)`;
+  if (n.agent === "doc-writer") return `Lance l'agent doc-writer sur ${label}, puis /ottho-code-app:ship-feature ${feature.us}.`;
   if (n.reason === "fix") return `Lance l'agent developer sur ${label} pour corriger les points du dernier rapport.`;
-  // /new-feature attend « GO PLAN » puis « GO IMPLEMENT » ; la suite du texte suffit à une session neuve.
   // Les réponses de l'utilisateur (consignées par Claude) sont dans les livrables : à transmettre, pas à supposer.
-  if (n.agent === "architect") return `GO PLAN : lance l'agent architect sur ${label}, avec mes réponses consignées dans la section « Questions ouvertes » de la spec.`;
-  if (n.agent === "developer") return `GO IMPLEMENT : lance l'agent developer sur ${label}, avec mes réponses consignées dans les « Questions ouvertes » de la spec et du plan.`;
+  if (n.agent === "architect") return `Lance l'agent architect sur ${label}, avec mes réponses consignées dans la section « Questions ouvertes » de la spec.`;
+  if (n.agent === "developer") return `Lance l'agent developer sur ${label}, avec mes réponses consignées dans les « Questions ouvertes » de la spec et du plan.`;
   return `Lance l'agent ${n.agent} sur ${label}.`;
 }
 
@@ -41,7 +44,7 @@ const PROJECT_PROMPT: Record<string, string> = {
   design: "Le PRD est validé (Historique de docs/PRD.md) : lance l'étape suivante du bootstrap, designer (charte graphique, demandée d'abord, puis maquettes des écrans clés), avec mes réponses consignées dans les « Questions ouvertes » du PRD.",
   architecture: "La charte graphique est validée (Historique de design/charte.md) : lance l'étape suivante du bootstrap, architect, en lui transmettant le PRD, la charte, les maquettes et mes réponses consignées dans les « Questions ouvertes » (elles priment sur toute hypothèse).",
   infra: "L'architecture est validée (Historique de docs/architecture.md) : lance l'étape suivante du bootstrap, devops, en tenant compte de mes réponses consignées dans les « Questions ouvertes » du PRD et de docs/architecture.md.",
-  features: "Le projet est prêt : lance la première feature du MVP décrit dans docs/PRD.md avec /ottho-code-app:new-feature.",
+  features: "/ottho-code-app:new-feature",
 };
 const PROJECT_TEXT: Record<string, string> = {
   vision:
@@ -50,7 +53,7 @@ const PROJECT_TEXT: Record<string, string> = {
   design: "le PRD est validé : designer demande ta charte graphique, puis dessine les écrans clés du parcours principal.",
   architecture: "la charte est validée : architect définit la stack, le schéma de données et les conventions.",
   infra: "l'architecture est validée : devops met en place Git, Supabase (dev et prod), Vercel et l'intégration continue.",
-  features: "le projet est prêt : lance sa première feature.",
+  features: "le projet est prêt : lance ses features. Elles se développent en parallèle, 3 à la fois, et tu valides leurs fiches et leurs plans en une seule fois.",
 };
 
 // Prompt copié : bouton principal (les prompts se collent dans le terminal Claude).
