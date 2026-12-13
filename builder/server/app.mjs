@@ -26,13 +26,17 @@ import { staticPreview } from "./preview.mjs";
 import { collectAssets } from "./assets.mjs";
 import { listProjectDocs, readProjectFile } from "./viewer.mjs";
 import { HttpError } from "./files.mjs";
+import { splitCopyPath } from "./worktrees.mjs";
 
 const IMAGE_TYPES = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml" };
 
-// Fichier de maquette sous design/ uniquement (le chemin doit y rester une fois résolu).
+// Fichier de maquette sous design/ uniquement, celui du projet ou celui d'une copie de travail
+// (.claude/worktrees/US-XX-…/design/) : le chemin doit y rester une fois résolu.
 async function designRead(projectDir, rel, pattern) {
-  if (typeof rel !== "string" || !rel.startsWith("design/") || !pattern.test(rel)) return null;
-  const root = resolve(projectDir, "design");
+  if (typeof rel !== "string" || !pattern.test(rel)) return null;
+  const { prefix, inner } = splitCopyPath(rel);
+  if (!inner.startsWith("design/")) return null;
+  const root = resolve(projectDir, prefix, "design");
   const file = resolve(projectDir, rel);
   if (!file.startsWith(root + sep)) return null;
   const body = await readFile(file).catch(() => null);

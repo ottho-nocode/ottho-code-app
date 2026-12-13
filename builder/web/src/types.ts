@@ -63,6 +63,8 @@ export type SessionStatus = {
 export type Feature = {
   us: string;
   title: string;
+  // Copie de travail du développement en parallèle (.claude/worktrees/US-XX-…), sinon null.
+  copy?: string | null;
   columns: Record<Column, CellStatus>;
   next: { agent: string; reason: "todo" | "running" | "fix" | "validate" } | null;
   agents: Record<string, Exclude<AgentStatus, "idle">>;

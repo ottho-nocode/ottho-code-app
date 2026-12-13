@@ -1,9 +1,13 @@
 // Lecture seule des fichiers produits par les agents (historique du pipeline) :
 // texte uniquement, jamais un dossier ou fichier caché (.env, .git, .claude),
-// ni node_modules ou dist, chemin confiné au projet, 512 Ko au plus.
+// ni node_modules ou dist, chemin confiné au projet, 512 Ko au plus. Seule exception
+// à « .claude » : les copies de travail des features (.claude/worktrees/US-XX-…/), aux
+// mêmes règles une fois dedans.
 import { readdir, readFile, stat } from "node:fs/promises";
 import { extname, isAbsolute, join, normalize, resolve, sep } from "node:path";
+import { usKey } from "./features.mjs";
 import { HttpError } from "./files.mjs";
+import { featureCopies, splitCopyPath } from "./worktrees.mjs";
 
 const TEXT_EXT = new Set([
   ".md", ".mdx", ".txt", ".json", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".css", ".scss",
@@ -15,7 +19,8 @@ const MAX_VIEW = 512 * 1024;
 export async function readProjectFile(projectDir, rel) {
   if (typeof rel !== "string" || !rel || isAbsolute(rel)) throw new HttpError(400, "Chemin invalide.");
   const clean = normalize(rel).split(sep).join("/");
-  const parts = clean.split("/");
+  // Livrables d'une copie de travail (.claude/worktrees/US-XX-…/) : mêmes règles, dans la copie.
+  const parts = splitCopyPath(clean).inner.split("/");
   if (parts.some((p) => p === ".." || p.startsWith(".") || EXCLUDED.has(p))) throw new HttpError(404, "Fichier non consultable.");
   if (!TEXT_EXT.has(extname(clean).toLowerCase())) throw new HttpError(404, "Seuls les fichiers texte sont consultables.");
   const root = resolve(projectDir);
@@ -48,14 +53,23 @@ export async function listProjectDocs(projectDir) {
     }
   }
   await walk("", 0);
-  const rank = (path) => {
+  // Copies de travail : les livrables de leur feature (fiche, maquettes, plan), rangés avec ceux du projet.
+  for (const copy of await featureCopies(root)) {
+    const before = found.length;
+    for (const top of ["specs", "design", "plans"]) await walk(`${copy.rel}/${top}`, 1);
+    const own = found.splice(before).filter((path) => usKey(path.slice(copy.rel.length + 1).split("/")[1]) === copy.us);
+    found.push(...own.slice(0, Math.max(0, MAX_DOCS - found.length)));
+  }
+  const rank = (full) => {
+    const path = splitCopyPath(full).inner;
     const top = path.includes("/") ? path.split("/")[0] : "";
     const i = GROUP_ORDER.indexOf(top);
     return i === -1 ? GROUP_ORDER.length : i;
   };
-  const dir = (path) => path.slice(0, Math.max(0, path.lastIndexOf("/")));
+  const inner = (path) => splitCopyPath(path).inner;
+  const dir = (path) => inner(path).slice(0, Math.max(0, inner(path).lastIndexOf("/")));
   const byName = (a, b) => a.localeCompare(b, "fr", { sensitivity: "base" });
-  found.sort((a, b) => rank(a) - rank(b) || byName(dir(a), dir(b)) || byName(a, b));
+  found.sort((a, b) => rank(a) - rank(b) || byName(dir(a), dir(b)) || byName(inner(a), inner(b)) || byName(a, b));
   return Promise.all(
     found.map(async (path) => {
       const info = await stat(join(root, path));

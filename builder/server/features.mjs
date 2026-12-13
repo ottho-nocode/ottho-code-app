@@ -1,8 +1,10 @@
-// Déduit l'état de chaque feature US-XX. Les fichiers et Git font foi ; les runs
-// ne servent qu'à l'état « en cours » et au verdict des tests.
+// Déduit l'état de chaque feature US-XX. Les fichiers (du projet et des copies de travail
+// .claude/worktrees/US-XX-…) et Git font foi ; les runs ne servent qu'à l'état « en cours »
+// et au verdict des tests.
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { readGit } from "./git.mjs";
+import { featureCopies } from "./worktrees.mjs";
 
 export const COLUMNS = ["spec", "plan", "code", "review", "tests", "merge"];
 const COLUMN_AGENT = { spec: "spec-writer", plan: "architect", code: "developer", review: "code-reviewer", tests: "tester" };
@@ -47,23 +49,34 @@ export async function filesByUs(dir) {
   return map;
 }
 
+// Livrables d'un dossier, rangés par feature ; only : ne garder que cette feature.
+async function livrables(dir, only = null) {
+  const pick = async (sub) => {
+    const map = await filesByUs(join(dir, sub));
+    if (only) for (const key of [...map.keys()]) if (key !== only) map.delete(key);
+    return map;
+  };
+  const [specs, plans, reviews, e2e] = await Promise.all(["specs", "plans", "reviews", "e2e"].map(pick));
+  return { dir, specs, plans, reviews, e2e };
+}
+
+// Le projet, puis chaque copie de travail pour SA feature (plus récente, elle l'emporte).
 export async function readSnapshot(projectDir) {
-  const [specs, plans, reviewFiles, e2e, git] = await Promise.all([
-    filesByUs(join(projectDir, "specs")),
-    filesByUs(join(projectDir, "plans")),
-    filesByUs(join(projectDir, "reviews")),
-    filesByUs(join(projectDir, "e2e")),
-    readGit(projectDir),
-  ]);
-  const reviews = new Map();
-  for (const [key, name] of reviewFiles) {
-    reviews.set(key, reviewVerdict(await readFile(join(projectDir, "reviews", name), "utf8").catch(() => "")));
+  const copies = await featureCopies(projectDir);
+  const [git, ...sources] = await Promise.all([readGit(projectDir), livrables(projectDir), ...copies.map((c) => livrables(c.dir, c.us))]);
+  const snap = { specs: new Set(), plans: new Set(), reviews: new Map(), e2e: new Set(), titles: new Map(), git, copies: new Map(copies.map((c) => [c.us, c.rel])) };
+  for (const src of sources) {
+    for (const key of src.specs.keys()) snap.specs.add(key);
+    for (const key of src.plans.keys()) snap.plans.add(key);
+    for (const key of src.e2e.keys()) snap.e2e.add(key);
+    for (const [key, name] of src.reviews) {
+      snap.reviews.set(key, reviewVerdict(await readFile(join(src.dir, "reviews", name), "utf8").catch(() => "")));
+    }
+    for (const [key, name] of src.specs) {
+      snap.titles.set(key, specTitle(await readFile(join(src.dir, "specs", name), "utf8").catch(() => ""), name));
+    }
   }
-  const titles = new Map();
-  for (const [key, name] of specs) {
-    titles.set(key, specTitle(await readFile(join(projectDir, "specs", name), "utf8").catch(() => ""), name));
-  }
-  return { specs: new Set(specs.keys()), plans: new Set(plans.keys()), reviews, e2e: new Set(e2e.keys()), titles, git };
+  return snap;
 }
 
 function gitIndex(git) {
@@ -85,7 +98,8 @@ const num = (us) => Number(us.slice(3));
 export function deriveFeatures(snap, runs, deliverables = []) {
   const git = snap.git;
   const idx = gitIndex(git);
-  const keys = new Set([...snap.specs, ...snap.plans, ...snap.reviews.keys(), ...idx.branchUs]);
+  const copies = snap.copies ?? new Map();
+  const keys = new Set([...snap.specs, ...snap.plans, ...snap.reviews.keys(), ...idx.branchUs, ...copies.keys()]);
   const features = [...keys]
     .sort((a, b) => num(a) - num(b))
     .map((us) => {
@@ -115,6 +129,8 @@ export function deriveFeatures(snap, runs, deliverables = []) {
       return {
         us,
         title: snap.titles.get(us) ?? "",
+        // Copie de travail du développement en parallèle (.claude/worktrees/US-XX-…), sinon null.
+        copy: copies.get(us) ?? null,
         columns,
         next: nextStep(columns, usRuns, toValidate),
         agents: agentStates(columns, usRuns),

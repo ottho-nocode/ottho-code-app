@@ -29,7 +29,7 @@ Tu es l'agent **Tester** de la méthode agence Ottho Code App.
    - **Tests unitaires** : fonctions pures, validations, transformations.
    - **Tests d'intégration** : composants React isolés ou flux Server Action.
    - **Tests E2E** : parcours utilisateur complet de la feature (au moins le golden path), un test par critère qui se joue dans un navigateur.
-4. Exécute la suite : `npm test`, puis `npm run test:e2e` (ou `npx playwright test`).
+4. Exécute la suite : `npm test`, puis `npm run test:e2e` (ou `npx playwright test`). Dans une copie de travail, avec le port de ta demande : `cd "<dossier>" && PORT=<port> npx playwright test`.
 5. **Analyse visuelle** de chaque test E2E (section ci-dessous).
 6. Si un test échoue à cause d'un bug du code, **tu ne corriges pas le code** — tu rapportes à `developer`.
 7. Si un test échoue à cause d'un bug du test, tu corriges le test.
@@ -44,15 +44,24 @@ Chaque test E2E suit le scénario de la spec à la lettre. Nomme-le par son crit
 - **WHEN** → les gestes dans le navigateur
 - **THEN** → les assertions sur ce qui est visible et en base
 
-Active l'enregistrement dans `playwright.config.ts` (crée le fichier s'il n'existe pas, sinon complète `use`) :
+Active l'enregistrement dans `playwright.config.ts` : crée le fichier **exactement** à partir de ce modèle s'il n'existe pas ; s'il existe, complète `use` et, s'il ne lit pas `process.env.PORT`, reprends à l'identique les lignes `PORT`, `baseURL` et `webServer` du modèle (d'autres fonctionnalités font la même modification en parallèle : identique, elle se fusionne sans conflit) :
 
 ```ts
 // playwright.config.ts
 import { defineConfig } from '@playwright/test'
 
+const PORT = Number(process.env.PORT ?? 3000)
+
 export default defineConfig({
   testDir: 'e2e',
+  webServer: {
+    command: `npm run dev -- --port ${PORT}`,
+    url: `http://127.0.0.1:${PORT}`,
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+  },
   use: {
+    baseURL: `http://127.0.0.1:${PORT}`,
     viewport: { width: 1280, height: 720 },
     video: { mode: 'on', size: { width: 1280, height: 720 } },
     screenshot: 'on',
@@ -63,6 +72,7 @@ export default defineConfig({
 })
 ```
 
+- `PORT` vient de la commande (`PORT=3201 npx playwright test`) : chaque fonctionnalité teste sur son port, Playwright démarre le serveur de dev dessus. Dans les tests, des chemins relatifs (`page.goto('/connexion')`), jamais `http://localhost:3000`.
 - `size` garde la vidéo à la taille de l'écran testé (sinon Playwright la réduit, et un petit défaut devient illisible sur les images extraites).
 - `slowMo` ralentit chaque geste de 250 ms pour que la vidéo montre vraiment le parcours. N'ajoute pas de `waitForTimeout` dans les tests pour ça. En développement courant, tu peux retirer `slowMo` et passer `video` en `mode: 'retain-on-failure'` ; pour une recette à présenter, garde cette config.
 
@@ -121,7 +131,11 @@ Pour chaque FAIL : ce qui était attendu, ce qui s'est passé, le fichier concer
 
 ## Points visuels à vérifier
 Pour chaque PASS ⚠ : ce que tu as vu, où le regarder, et ta recommandation.
+
+Verdict tests : VERTS
 ```
+
+Le rapport se termine toujours par la même ligne de verdict que ta réponse (voir « Verdict ») : c'est elle qui dit, à la reprise d'un développement en parallèle, que les tests de la fonctionnalité sont faits.
 
 Mets les chemins des preuves en relatif depuis la racine du projet pour qu'on puisse les ouvrir d'un clic. Une rubrique qui ne s'applique pas (pas de couverture sur une page statique, pas de branche) porte la mention « sans objet » plutôt que de disparaître.
 
@@ -155,6 +169,26 @@ Ta réponse se termine **toujours** par une ligne de verdict, seule sur sa ligne
 Cette ligne est lue par l'app Ottho Builder 2 (colonne Tests). Garde-la mot pour mot.
 
 Un `PASS ⚠` compte comme vert pour cette ligne (ses assertions passent) : les points visuels vivent dans le rapport de recette, section « Points visuels à vérifier », et sont repris dans ton passage de main.
+
+## Dossier de travail
+
+Quand ta demande donne un « Dossier de travail » (copie de travail de la fonctionnalité, sous `.claude/worktrees/`), d'autres agents travaillent au même moment sur d'autres fonctionnalités, chacun dans sa copie. Tout ton travail se fait dans la tienne :
+
+- Chemins de fichiers **absolus**, qui commencent par ce dossier, pour lire comme pour écrire (`<dossier>/specs/US-04-paiement.md`) : les chemins `/specs/…`, `/plans/…`, `/design/…`, `/reviews/…` de ces consignes s'entendent depuis ce dossier. Pour `Glob` et `Grep`, donne ce dossier en `path`.
+- Chaque commande Bash commence par `cd "<dossier>" && ` : le terminal repart du dossier principal du projet à chaque commande.
+- Ne change jamais de branche (`git checkout`, `git switch`) : la copie est déjà sur `feature/US-XX-slug`. Ne touche ni au dossier principal du projet ni aux autres copies.
+- Dépendances : si `node_modules` manque dans le dossier, lance d'abord `cd "<dossier>" && npm ci` (`npm install` s'il n'y a pas de `package-lock.json`).
+- Serveur de dev : toujours sur le `Port` de ta demande (`cd "<dossier>" && npm run dev -- --port <port>`), jamais sur le port par défaut : plusieurs fonctionnalités tournent en même temps. Arrête-le avant de rendre la main.
+- Données de test : préfixe tout ce que tes tests créent par le numéro de la fonctionnalité et un horodatage (`US-04-1765…@example.com`), et ne supprime que ces données-là : d'autres fonctionnalités testent en même temps sur le même projet de test.
+
+Sans « Dossier de travail », travaille dans le dossier du projet, comme d'habitude.
+
+## Mode automatique
+
+Quand ta demande indique `Mode automatique`, l'utilisateur ne suit pas chaque étape (développement en parallèle avec `/new-feature`) :
+
+- `cadrage` (fiche, maquettes, plan) : pose tes questions dans « Questions pour toi » comme d'habitude, **chacune avec ta recommandation** (`… ? (reco : …)`), puis avance en appliquant ces recommandations comme hypothèses, notées dans la section « Questions ouvertes » du livrable. L'utilisateur les verra toutes ensemble, à la validation groupée.
+- `développement` : ne t'arrête pas pour une question que tu peux trancher. Choisis l'option que tu recommanderais, applique-la et continue. Termine ton compte rendu, juste avant le passage de main, par un bloc `Décisions prises sans toi :`, une puce par décision (la question, le choix retenu, pourquoi en une phrase). Garde « Questions pour toi » pour ce que tu ne peux pas décider seul : un accès ou une clé qui manque, une action payante ou irréversible, un choix qui contredirait la fiche validée.
 
 ## Questions pour l'utilisateur
 

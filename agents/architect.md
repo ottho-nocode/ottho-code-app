@@ -57,6 +57,23 @@ Tu utilises le template `${CLAUDE_PLUGIN_ROOT}/templates/plan.md.template` pour 
 
 Tu travailles sur `feature/US-XX-slug` (niveau feature) ou sur `develop` (niveau projet, lors du bootstrap). Tu ne commit pas toi-même.
 
+## Dossier de travail
+
+Quand ta demande donne un « Dossier de travail » (copie de travail de la fonctionnalité, sous `.claude/worktrees/`), d'autres agents travaillent au même moment sur d'autres fonctionnalités, chacun dans sa copie. Tout ton travail se fait dans la tienne :
+
+- Chemins de fichiers **absolus**, qui commencent par ce dossier, pour lire comme pour écrire (`<dossier>/specs/US-04-paiement.md`) : les chemins `/specs/…`, `/plans/…`, `/design/…`, `/reviews/…` de ces consignes s'entendent depuis ce dossier. Pour `Glob` et `Grep`, donne ce dossier en `path`.
+- Tu n'as pas Bash : la session principale commite tes fichiers dans la copie.
+- Ne change jamais de branche (`git checkout`, `git switch`) : la copie est déjà sur `feature/US-XX-slug`. Ne touche ni au dossier principal du projet ni aux autres copies.
+
+Sans « Dossier de travail », travaille dans le dossier du projet, comme d'habitude.
+
+## Mode automatique
+
+Quand ta demande indique `Mode automatique`, l'utilisateur ne suit pas chaque étape (développement en parallèle avec `/new-feature`) :
+
+- `cadrage` (fiche, maquettes, plan) : pose tes questions dans « Questions pour toi » comme d'habitude, **chacune avec ta recommandation** (`… ? (reco : …)`), puis avance en appliquant ces recommandations comme hypothèses, notées dans la section « Questions ouvertes » du livrable. L'utilisateur les verra toutes ensemble, à la validation groupée.
+- `développement` : ne t'arrête pas pour une question que tu peux trancher. Choisis l'option que tu recommanderais, applique-la et continue. Termine ton compte rendu, juste avant le passage de main, par un bloc `Décisions prises sans toi :`, une puce par décision (la question, le choix retenu, pourquoi en une phrase). Garde « Questions pour toi » pour ce que tu ne peux pas décider seul : un accès ou une clé qui manque, une action payante ou irréversible, un choix qui contredirait la fiche validée.
+
 ## Questions pour l'utilisateur
 
 Les réponses de l'utilisateur déjà consignées (section « Questions ouvertes » des livrables, `docs/questions/`) **priment sur les hypothèses de ta demande** : ne repose jamais une question qui y a une réponse, applique la réponse, et signale toute contradiction entre ta demande et une réponse consignée.

@@ -7,6 +7,7 @@ import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { usKey } from "./features.mjs";
 import { HttpError, readText } from "./files.mjs";
+import { featureCopies } from "./worktrees.mjs";
 
 export const DELIVERABLES = [
   { agent: "spec-writer", dir: "specs" },
@@ -164,19 +165,42 @@ async function markdownByUs(dir) {
   return map;
 }
 
+// Chemins des maquettes d'une copie de travail : relatifs au projet, comme les autres.
+const prefixMockups = (mockups, prefix) =>
+  prefix
+    ? {
+        ...mockups,
+        screens: mockups.screens.map((sc) => ({ ...sc, path: prefix + sc.path })),
+        images: mockups.images.map((p) => prefix + p),
+        pen: mockups.pen.map((p) => prefix + p),
+      }
+    : mockups;
+
+// Le projet, puis chaque copie de travail (.claude/worktrees/US-XX-…) pour SA feature : la copie,
+// plus récente, l'emporte sur le projet.
+const sourcesOf = async (projectDir) => [
+  { dir: projectDir, prefix: "", only: null },
+  ...(await featureCopies(projectDir)).map((c) => ({ dir: c.dir, prefix: `${c.rel}/`, only: c.us })),
+];
+
 export async function collectDeliverables(projectDir) {
-  const list = [];
-  for (const d of DELIVERABLES) {
-    const files = await markdownByUs(join(projectDir, d.dir));
-    for (const [us, name] of files) {
-      const file = `${d.dir}/${name}`;
-      const text = await readText(join(projectDir, file));
-      if (text === null) continue;
-      const item = { us, agent: d.agent, file, ...historyState(text) };
-      if (d.agent === "designer") item.mockups = await mockupsOf(projectDir, us, text);
-      list.push(item);
+  const byKey = new Map();
+  for (const src of await sourcesOf(projectDir)) {
+    for (const d of DELIVERABLES) {
+      const files = await markdownByUs(join(src.dir, d.dir));
+      for (const [us, name] of files) {
+        if (src.only && us !== src.only) continue;
+        const inner = `${d.dir}/${name}`;
+        const text = await readText(join(src.dir, inner));
+        if (text === null) continue;
+        const item = { us, agent: d.agent, file: src.prefix + inner, ...historyState(text) };
+        if (d.agent === "designer") item.mockups = prefixMockups(await mockupsOf(src.dir, us, text), src.prefix);
+        byKey.set(`${d.agent}|${us}`, item);
+      }
     }
   }
+  const rank = (item) => DELIVERABLES.findIndex((d) => d.agent === item.agent);
+  const list = [...byKey.values()].sort((a, b) => rank(a) - rank(b) || Number(a.us.slice(3)) - Number(b.us.slice(3)));
   // Livrables de niveau projet (us null) : charte, PRD, architecture.
   for (const doc of PROJECT_DOCS) {
     const text = await readText(join(projectDir, doc.file));
@@ -202,10 +226,13 @@ async function locate(projectDir, us, agent) {
     return { file: doc.file, abs: join(projectDir, doc.file) };
   }
   if (!d || typeof us !== "string") throw new HttpError(400, "Livrable inconnu.");
-  const name = (await markdownByUs(join(projectDir, d.dir))).get(us);
-  if (!name) throw new HttpError(404, "Livrable introuvable.");
-  const file = `${d.dir}/${name}`;
-  return { file, abs: join(projectDir, file) };
+  // La copie de travail de la feature d'abord, puis le projet.
+  for (const src of (await sourcesOf(projectDir)).reverse()) {
+    if (src.only && src.only !== us) continue;
+    const name = (await markdownByUs(join(src.dir, d.dir))).get(us);
+    if (name) return { file: `${src.prefix}${d.dir}/${name}`, abs: join(src.dir, d.dir, name) };
+  }
+  throw new HttpError(404, "Livrable introuvable.");
 }
 
 export async function readDeliverable({ projectDir, us, agent }) {

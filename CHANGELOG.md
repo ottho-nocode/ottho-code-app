@@ -2,6 +2,24 @@
 
 Tous les changements notables de ce plugin sont documentés ici. Format basé sur [Keep a Changelog](https://keepachangelog.com/) et le plugin respecte le [SemVer](https://semver.org/).
 
+## [1.5.0] - 2026-12-13
+
+### Ajouté
+
+- **Développement des features en parallèle, sans intervention.** `/new-feature` accepte plusieurs titres (ou, sans titre, prend les fonctionnalités MVP du PRD pas encore spécifiées) et mène les features **3 à la fois** (`--max N`), chacune dans sa copie de travail : un worktree Git `.claude/worktrees/US-XX-<slug>` sur la branche `feature/US-XX-<slug>`, avec ses fichiers d'environnement et son propre port. Cadrage en parallèle (spec-writer, designer, architect), puis **une seule validation groupée** des fiches, maquettes et plans, puis code, revue et tests en même temps, corrections (3 tours au plus), doc, contrôles, push et PR vers `develop` sans s'arrêter. Les questions qui surviennent pendant le développement sont tranchées selon la recommandation de l'agent et listées dans la PR (« Décisions prises sans toi »). Deux features qui touchent les mêmes fichiers ou la même table codent l'une après l'autre (PR brouillon pour la seconde). Bilan final : PR à relire, features bloquées et pourquoi. Après chaque fusion, Claude met à jour les autres PR (fusion de `develop`, petits conflits résolus, jamais de force-push) et retire les copies fusionnées. Reprise après interruption : `/new-feature` sans argument repart de l'état de chaque copie.
+- **`scripts/worktree.mjs`** (Node, sans dépendance) : `next-us` (prochains numéros libres, fiches, copies et branches locales ou distantes comprises), `create` (copie depuis le `develop` le plus récent, ou empilée sur une autre feature avec `--base`, recopie de `.env.local` ou des fichiers listés dans `.worktreeinclude`, port de 3201 à 3299, exclusion de `.claude/worktrees/` dans `.git/info/exclude`), `list` (état et phase de chaque copie), `remove` et `prune` (seulement les copies sans modification en cours ; `prune` ne retire que les copies fusionnées dans `develop`, fusion « squash » de GitHub comprise).
+- **Agents** : sections « Dossier de travail » (chemins absolus dans la copie, `cd "<dossier>" &&` devant chaque commande, jamais de changement de branche, `npm ci` si besoin, serveur de dev sur le port de la feature) et « Mode automatique » (cadrage : questions avec recommandation ; développement : décisions tranchées et consignées).
+- **Ottho Builder 2** lit les fiches, plans, maquettes, rapports et questions des copies de travail (chemins relatifs au projet), les affiche et les surveille comme ceux du projet ; une copie toute neuve apparaît déjà comme feature.
+
+### Modifié
+
+- `/validate-feature` et `/ship-feature` prennent un numéro (`US-XX`) et travaillent dans la copie de la feature ; la revue de code et les tests y tournent en même temps.
+- `tester` : `playwright.config.ts` lit le port dans `PORT` (serveur de dev démarré par Playwright sur ce port), données de test préfixées par le numéro de la feature.
+- `code-reviewer` compare à la « Base de comparaison » donnée (le `develop` le plus récent, ou la feature sur laquelle la copie est empilée).
+- Skills `sdd-feature-cycle` et `agency-method` : plus de règle « une seule feature en cours » ; designer en arrière-plan dans `/new-feature` (la session principale publie le canevas avant la validation groupée).
+- Ottho Builder 2 : prompts du bandeau sans « GO PLAN » ni « GO IMPLEMENT » ; une feature d'une copie de travail se reprend avec `/new-feature` ; projet prêt : `/new-feature` lance toutes les features du MVP.
+- Template `.gitignore` : `.claude/worktrees/`.
+
 ## [1.4.1] - 2026-12-13
 
 ### Corrigé

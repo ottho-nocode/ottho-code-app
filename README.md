@@ -13,6 +13,7 @@ Agences et freelances qui construisent des apps web (Next.js + Supabase + Brevo/
 - **10 agents spécialisés** qui couvrent le cycle de vie d'une feature : Brainstorming, Spec-Writer, Designer, Architect, Developer, Code-Reviewer, Tester, DevOps, Doc-Writer, Security-Auditor.
 - **4 skills** qui orchestrent : `agency-method` (référence), `project-bootstrap` (démarrage projet), `sdd-feature-cycle` (cycle feature), `security-checklist` (contrôle avant mise en ligne).
 - **6 slash commands** : `/init-agency-project`, `/new-feature`, `/validate-feature`, `/audit-securite`, `/ship-feature`, `/pipeline`.
+- **Développement en parallèle** : `/new-feature` mène plusieurs features en même temps (3 à la fois), chacune dans sa copie de travail Git, avec une seule validation de ta part avant le code.
 - **9 MCP recommandés** — non installés par défaut : GitHub, Vercel, Supabase, Stripe, Brevo, Resend, Notion, Figma, Context7. À ajouter par projet, voir [Les 9 MCP recommandés](#les-9-mcp-recommandés-non-installés-par-défaut).
 - **3 gardes de sécurité Git** : branch-guard (anti-commit, fusion ou push direct sur main/develop), git-safe (anti-reset --hard, push --force, effacement de changements), secret-scan (anti-fuite de `.env` et de clés API).
 - **5 templates** : CLAUDE.md, PRD, fiche feature SDD, plan technique, .gitignore.
@@ -60,29 +61,33 @@ Orchestrera : `brainstorming` → `spec-writer` (PRD) → `architect` (stack + C
 
 Validation humaine obligatoire entre chaque agent.
 
-### Démarrer une feature
+### Développer des features (en parallèle)
 
 ```
-/new-feature "Page de connexion utilisateur"
+/new-feature "Page de connexion" "Paiement Stripe" "Profil utilisateur"
 ```
 
-Créera la branche `feature/US-XX-page-de-connexion`, puis enchaînera `spec-writer` → `designer` (si UI) → `architect` (plan technique).
+Sans titre, `/new-feature` prend les fonctionnalités MVP du PRD (`docs/PRD.md`) qui n'ont pas encore de fiche, ou reprend celles qui sont en cours.
 
-### Valider une feature
+Les features avancent **en même temps, 3 à la fois** (réglable avec `--max N`), chacune dans sa copie de travail : un dossier `.claude/worktrees/US-XX-<slug>` sur sa branche `feature/US-XX-<slug>`, avec ses propres fichiers `.env.local` et son propre port. Le dossier principal du projet ne bouge pas.
+
+1. **Cadrage, en parallèle** : `spec-writer` → `designer` (si interface) → `architect` pour chaque feature.
+2. **Une seule validation, groupée** : Claude te présente toutes les fiches, maquettes et plans d'un coup, avec les questions des agents et ses recommandations. Tu réponds une fois (« je valide tout, suis tes recos », ou ce que tu veux changer).
+3. **Le reste s'enchaîne sans toi** : `developer`, puis `code-reviewer` et `tester` en même temps, corrections (3 tours au plus), `doc-writer`, contrôles (tests, lint, build), push et PR vers `develop`. Les questions qui surviennent sont tranchées selon la recommandation de l'agent et listées dans la PR (« Décisions prises sans toi »).
+4. **Bilan** : la liste des PR à relire (dans l'ordre si l'une dépend d'une autre) et ce qui est bloqué, avec la raison.
+
+Deux features qui touchent les mêmes fichiers ou la même table ne codent pas en même temps : la seconde attend la première et part de son travail (sa PR est marquée brouillon). Fusionne les PR une par une et, après chaque fusion, dis-le à Claude : il met à jour les autres PR (y compris les petits conflits, deux entrées de CHANGELOG ou deux liens de menu ajoutés au même endroit) et retire les copies de travail déjà fusionnées.
+
+Pour que tout s'enchaîne sans demande d'autorisation à chaque commande, passe Claude Code en **mode auto** (Maj+Tab) avant de lancer. Plusieurs agents travaillent en même temps : la consommation de ton forfait Claude monte d'autant, en échange d'un temps total bien plus court.
+
+### Valider ou livrer une feature à la main
 
 ```
-/validate-feature
+/validate-feature US-04
+/ship-feature US-04
 ```
 
-Lance `code-reviewer` (audit) puis `tester` (tests + coverage, parcours E2E filmés et analysés, rapport `/reviews/test-report-US-XX.md`).
-
-### Shipper une feature
-
-```
-/ship-feature
-```
-
-Met à jour la doc, push, ouvre la PR vers `develop`.
+`/new-feature` enchaîne déjà ces étapes. Ces deux commandes servent à les relancer sur une feature : `/validate-feature` lance `code-reviewer` et `tester` en même temps (tests, parcours E2E filmés et analysés, rapport `/reviews/test-report-US-XX.md`) ; `/ship-feature` met à jour la doc, pousse et ouvre la PR vers `develop`. Sans numéro, elles prennent la feature de la branche courante (ou la seule copie de travail en cours).
 
 ### Auditer la sécurité
 
@@ -155,18 +160,17 @@ brainstorming → spec-writer → designer → architect → devops
    personas      global        maquettes   BDD         infra
 ```
 
-### Niveau Feature (répété par US)
+### Niveau Feature (plusieurs US en parallèle, 3 à la fois)
 
 ```
-[Specify]   brainstorming (opt) → spec-writer → designer (si UI)
-                                ↓ validation humaine
+Pour chaque US, dans sa copie de travail .claude/worktrees/US-XX-slug :
+
+[Specify]   spec-writer → designer (si UI)
 [Plan]      architect (mode feature)
-                                ↓ validation humaine
+                                ↓ validation humaine groupée (toutes les US d'un coup)
 [Implement] developer
-                                ↓ validation humaine
-[Validate]  code-reviewer → tester
-                                ↓
-[Post]      doc-writer → /ship-feature → PR vers develop
+[Validate]  code-reviewer ∥ tester (corrections par developer, 3 tours au plus)
+[Post]      doc-writer → contrôles → push → PR vers develop
 ```
 
 ---
@@ -293,6 +297,7 @@ claude plugin enable ottho-code-app
 ## Conventions Git portées par le plugin
 
 - Branches : `main` (prod), `develop` (intégration), `feature/US-XX-slug` (travail), `fix/*`, `refactor/*`, `chore/*`.
+- Copies de travail : une par feature en cours, `.claude/worktrees/US-XX-slug` (worktree Git, exclue de Git par `.git/info/exclude`). Outil : `node scripts/worktree.mjs next-us | create | list | remove | prune`, utilisé par `/new-feature`.
 - Commits préfixés : `feat(US-XX): ...`, `fix(US-XX): ...`, `test(US-XX): ...`, `docs(US-XX): ...`.
 - PR : `feature/*` → `develop`. `develop` → `main` à chaque release.
 - Tags : `v1.0.0`, `v1.1.0`, ... (semver) sur `main`.
